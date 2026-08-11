@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlexReport — Análise genômica dirigida</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/main.css" />
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#home" data-nav="home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">FlexReport</span>
+    </a>
+    <nav class="topnav">
+      <button type="button" data-nav="home" class="nav-link is-active">Início</button>
+      <button type="button" data-nav="upload" class="nav-link">Upload</button>
+      <button type="button" data-nav="results" class="nav-link" id="nav-results" disabled>Resultados</button>
+    </nav>
+    <div class="topbar-meta">
+      <span class="chip">GRCh38 / HG38</span>
+      <span class="chip chip-soft">Protótipo</span>
+    </div>
+  </header>
+
+  <!-- HOME -->
+  <main id="view-home" class="view is-visible">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Painel genômico dirigido · laudo estruturado</p>
+        <h1 class="hero-brand">FlexReport</h1>
+        <p class="hero-lead">
+          Envie VCF ou BAM com o painel de genes de interesse e visualize variantes
+          mapeadas no genoma humano HG38 — com bandas citogenéticas, doenças e fenótipos associados.
+        </p>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary" data-nav="upload">Iniciar análise</button>
+          <button type="button" class="btn btn-ghost" id="btn-demo">Carregar amostra demo</button>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hero-genome">
+          <div class="hero-chr-stack" id="hero-chr-preview"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section features">
+      <h2 class="section-title">O que o fluxo entrega</h2>
+      <div class="feature-grid">
+        <article class="feature">
+          <h3>Upload + painel</h3>
+          <p>VCF/BAM e seleção de genes do painel montado pelo laboratório ou pelo médico.</p>
+        </article>
+        <article class="feature">
+          <h3>Mapa HG38</h3>
+          <p>Ideograma com bandas p/q, localização cromossômica e zoom na região afetada.</p>
+        </article>
+        <article class="feature">
+          <h3>Clínica</h3>
+          <p>Patogenicidade, herança, fenótipos HPO e doenças ClinVar/OMIM vinculadas.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- UPLOAD -->
+  <main id="view-upload" class="view">
+    <section class="section upload-layout">
+      <div>
+        <p class="eyebrow">Etapa 1 de 2</p>
+        <h2 class="section-title">Arquivo e painel</h2>
+        <p class="section-lead">Simule o envio do alinhamento ou das variantes e escolha os genes a priorizar.</p>
+
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Selecionar arquivo VCF ou BAM">
+          <input type="file" id="file-input" accept=".vcf,.vcf.gz,.bam,.bai,.cram" hidden />
+          <div class="dropzone-icon" aria-hidden="true"></div>
+          <p class="dropzone-title">Arraste VCF / BAM / CRAM</p>
+          <p class="dropzone-hint">ou clique para selecionar · demo não processa o arquivo de verdade</p>
+          <p class="dropzone-file" id="file-name">Nenhum arquivo selecionado</p>
+        </div>
+
+        <div class="field-row">
+          <label class="field">
+            <span>Referência</span>
+            <select id="ref-genome" disabled>
+              <option selected>GRCh38 / HG38</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Tipo de análise</span>
+            <select id="analysis-type">
+              <option value="panel">Painel dirigido</option>
+              <option value="exome">Exoma clínico (filtro painel)</option>
+              <option value="genome">Genoma (filtro painel)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <aside class="panel-builder">
+        <div class="panel-builder-head">
+          <h3>Painel de genes</h3>
+          <select id="panel-preset">
+            <option value="cardio">Cardiomiopatias</option>
+            <option value="onco">Oncogenética hereditária</option>
+            <option value="neuro">Epilepsia / NDD</option>
+            <option value="custom">Personalizado</option>
+          </select>
+        </div>
+        <div class="gene-chips" id="gene-chips"></div>
+        <label class="field">
+          <span>Adicionar gene (símbolo HGNC)</span>
+          <div class="inline-add">
+            <input type="text" id="gene-add" list="gene-suggest" placeholder="ex.: BRCA2" />
+            <datalist id="gene-suggest"></datalist>
+            <button type="button" class="btn btn-secondary" id="btn-add-gene">Add</button>
+          </div>
+        </label>
+        <button type="button" class="btn btn-primary btn-block" id="btn-run">Rodar FlexReport</button>
+      </aside>
+    </section>
+  </main>
+
+  <!-- RESULTS -->
+  <main id="view-results" class="view">
+    <section class="results-header">
+      <div>
+        <p class="eyebrow">HG38 · painel filtrado · amostra demo</p>
+        <h2 class="section-title">Variantes identificadas</h2>
+        <p class="section-lead" id="results-summary">—</p>
+      </div>
+      <div class="legend">
+        <span class="leg leg-p">Patogênica</span>
+        <span class="leg leg-lp">Prov. patogênica</span>
+        <span class="leg leg-vus">VUS</span>
+        <span class="leg leg-b">Benigna / LB</span>
+      </div>
+    </section>
+
+    <section class="genome-strip-wrap">
+      <div class="section-subhead">
+        <h3>Visão do genoma</h3>
+        <p>Marcas nas cromátides onde há variantes do painel. Clique num cromossomo para o ideograma.</p>
+      </div>
+      <div class="genome-strip" id="genome-strip" role="list"></div>
+    </section>
+
+    <section class="results-grid">
+      <div class="panel ideogram-panel">
+        <div class="panel-head">
+          <h3 id="ideo-title">Cromossomo —</h3>
+          <div class="ideo-controls">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-prev-chr" aria-label="Cromossomo anterior">←</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-next-chr" aria-label="Próximo cromossomo">→</button>
+          </div>
+        </div>
+        <div class="ideogram-stage">
+          <canvas id="ideogram" width="280" height="640" aria-label="Ideograma cromossômico HG38"></canvas>
+          <div class="band-tooltip" id="band-tooltip" hidden></div>
+        </div>
+        <p class="ideo-caption" id="ideo-caption">Bandas citogenéticas aproximadas (Giemsa) · GRCh38</p>
+      </div>
+
+      <div class="panel variants-panel">
+        <div class="panel-head">
+          <h3>Lista de variantes</h3>
+          <div class="filters">
+            <select id="filter-class">
+              <option value="all">Todas as classes</option>
+              <option value="P">Patogênica</option>
+              <option value="LP">Prov. patogênica</option>
+              <option value="VUS">VUS</option>
+              <option value="LB">Prov. benigna</option>
+              <option value="B">Benigna</option>
+            </select>
+            <input type="search" id="filter-gene" placeholder="Filtrar gene…" />
+          </div>
+        </div>
+        <div class="variant-list" id="variant-list"></div>
+      </div>
+
+      <aside class="panel detail-panel" id="detail-panel">
+        <div class="panel-head">
+          <h3>Detalhe clínico</h3>
+        </div>
+        <div id="variant-detail" class="variant-detail">
+          <p class="empty-hint">Selecione uma variante para ver localização, doenças e fenótipos.</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="panel pheno-panel">
+      <div class="panel-head">
+        <h3>Fenótipos e doenças agregados (HPO / OMIM)</h3>
+      </div>
+      <div class="pheno-cloud" id="pheno-cloud"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><strong>FlexReport</strong> · protótipo visual · dados ilustrativos (não diagnósticos)</p>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/ideogram.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
